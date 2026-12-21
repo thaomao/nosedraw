@@ -1,0 +1,436 @@
+/* Nose Draw: Control Testing Lab — panel on the left (clickable, above the intro) */
+:root { --live: #1fa855; }
+
+#cam-status { left: auto; right: 16px; top: auto; bottom: 20px; }
+
+#lab {
+  position: fixed; left: 14px; top: 14px; bottom: 14px; width: 296px; z-index: 11;
+  display: flex; flex-direction: column;
+  background: rgba(255,255,255,.97); border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.14); font-size: 12px; overflow: hidden;
+}
+#lab header { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 14px 8px; }
+#lab .lab-kicker { margin: 0; color: var(--accent); font-weight: 800; font-size: 11px; letter-spacing: .04em; }
+#lab h1 { margin: 2px 0 0; font-size: 19px; letter-spacing: -0.02em; line-height: 1.1; }
+#lab-toggle { border: 0; background: #f3f2ef; border-radius: 9px; width: 30px; height: 26px; cursor: pointer; font-size: 13px; }
+#lab.min { bottom: auto; }
+#lab.min .lab-body { display: none; }
+#lab.min #lab-toggle { transform: rotate(-90deg); }
+
+/* "what is happening now" line */
+.lab-now {
+  margin: 0 12px 8px; padding: 9px 12px; border-radius: 12px; background: var(--ink); color: #fff;
+  font-weight: 700; font-size: 13px; display: flex; gap: 8px; align-items: center; min-height: 20px;
+}
+.lab-now .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); flex: none; animation: pulse 1.2s infinite; }
+
+.lab-body { overflow-y: auto; padding: 0 12px 12px; }
+#lab h2 { margin: 14px 2px 6px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+#lab h2 .aka, .ctl-title .aka { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+/* one control = a card */
+.ctl { border: 1.5px solid var(--line); border-radius: 13px; padding: 7px 7px 6px; margin-bottom: 8px; transition: border-color .15s, box-shadow .15s; }
+.ctl-title { margin: 2px 4px 5px; font-weight: 800; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.ctl-title .num { width: 19px; height: 19px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 11px; display: grid; place-items: center; flex: none; }
+.ctl-title .aka { color: var(--muted); font-size: 11px; }
+
+/* every function = one row with a switch; ON rows are clearly marked */
+#lab .opt { display: flex; gap: 9px; align-items: flex-start; padding: 8px 8px 8px 7px; border-radius: 10px; cursor: pointer; position: relative; border: 1.5px solid transparent; }
+#lab .opt:hover { background: #f6f5f2; }
+#lab .opt span { display: flex; flex-direction: column; min-width: 0; }
+#lab .opt b { font-size: 12.5px; padding-right: 34px; }
+#lab .opt small { color: var(--muted); font-size: 11px; margin-top: 2px; line-height: 1.35; }
+/* the switch */
+#lab .opt input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; flex: none; margin: 1px 0 0;
+  width: 30px; height: 18px; border-radius: 99px; background: #d9d7d2; position: relative; cursor: pointer; transition: background .15s;
+}
+#lab .opt input[type=checkbox]::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s;
+}
+#lab .opt input[type=checkbox]:checked { background: var(--accent); }
+#lab .opt input[type=checkbox]:checked::after { transform: translateX(12px); }
+#lab .opt:has(input:checked) { background: #fff1ec; border-color: var(--accent); }
+#lab .opt:not(:has(input:checked)) b { color: #6b6b73; }
+#lab .opt:has(input:checked)::before {
+  content: "ON"; position: absolute; right: 7px; top: 7px; font-size: 9px; font-weight: 800;
+  letter-spacing: .06em; color: #fff; background: var(--accent); padding: 2px 6px; border-radius: 99px;
+}
+#lab .lab-hint { color: var(--muted); font-size: 11px; margin: 4px 6px 2px; }
+#lab .ctl .opt + .opt { margin-top: 4px; }
+#lab .lab-bulk { display: flex; align-items: center; gap: 6px; margin: 4px 2px 0; font-size: 11px; color: var(--muted); font-weight: 600; }
+#lab .lab-bulk span { margin-right: auto; }
+#lab .lab-bulk button { font: inherit; font-weight: 700; font-size: 11px; border: 1.5px solid var(--line); background: #fff; border-radius: 99px; padding: 3px 9px; cursor: pointer; color: var(--ink); }
+#lab .lab-bulk button:hover { border-color: var(--ink); }
+
+/* LIVE: this function is being triggered right now */
+.led {
+  display: none; position: absolute; right: 7px; top: 7px; font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: .06em;
+  color: #fff; background: var(--live); padding: 2px 7px; border-radius: 99px; animation: pulse 1s infinite;
+}
+#lab .opt.live { border-color: var(--live); box-shadow: 0 0 0 3px rgba(31,168,85,.2); background: #effaf3; }
+#lab .opt.live > .led { display: inline-block; }
+#lab .opt.live::before { display: none; }   /* LIVE takes the place of ON */
+@keyframes pulse { 50% { opacity: .45; } }
+
+/* switched-off tools are greyed out in the toolbar */
+.tool.off { opacity: .32; filter: grayscale(1); }
+
+/* welcome */
+#welcome-btn {
+  margin-top: 14px; font: inherit; font-weight: 700; font-size: 16px; padding: 12px 26px; border-radius: 99px;
+  border: 0; background: var(--accent); color: #fff; cursor: pointer;
+}
+#welcome-btn:disabled { background: #c9c7c2; cursor: default; }
+#welcome-btn:not(:disabled):hover { background: var(--ink); }
+#intro .sub { max-width: 560px; margin-left: auto; margin-right: auto; line-height: 1.5; }
+
+/* current color + "locked in" */
+.color-now { display: flex; align-items: center; gap: 10px; margin: 4px 6px 2px; padding: 7px 8px; background: #f6f5f2; border-radius: 10px; }
+#lab-color { width: 30px; height: 30px; border-radius: 50%; background: #18181b; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--line); flex: none; }
+#lab-color.just-locked { animation: locked .9s ease; }
+@keyframes locked { 0% { transform: scale(1); } 30% { transform: scale(1.35); box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--live); } 100% { transform: scale(1); } }
+.color-now span:nth-child(2) { display: flex; flex-direction: column; }
+.color-now small { color: var(--muted); font-size: 10.5px; }
+.color-now b { font-size: 13px; font-variant-numeric: tabular-nums; }
+#lab-color-state { margin-left: auto; font-style: normal; font-weight: 800; font-size: 10px; color: #fff; background: var(--live); padding: 3px 8px; border-radius: 99px; }
+
+#lab .keys { color: var(--muted); line-height: 1.55; margin: 14px 4px 0; font-size: 10.5px; }
+
+/* toolbar: room for 6 tools, keep clear of the panel */
+#toolbar { left: calc(50% + 155px); }
+@media (max-width: 1100px) { #toolbar { left: auto; right: 14px; transform: none; } }
+#intro { padding-left: 310px; }
+
+#lab .lab-hint.top { margin: -2px 2px 8px; }
+
+/* 5c: fade to black while the eyes are covered (in slowly, out quickly) */
+#blackout { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 9; transition: opacity .2s ease-out; }
+#blackout.on { opacity: 1; transition: opacity .45s ease-in; }
+
+/* 6: all done — the drawing floats on a card in front of the screen */
+#fx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 31; pointer-events: none; }
+#done { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(15,15,20,.45); backdrop-filter: blur(4px); padding-left: 310px; }
+.done-card { background: #fff; border-radius: 26px; padding: 26px 30px 22px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.35); animation: fly-in .7s cubic-bezier(.2,1.3,.4,1); }
+.done-card .eyebrow { margin: 0; color: var(--accent); font-weight: 800; }
+.done-card h2 { margin: 4px 0 14px; font-size: clamp(24px, 3vw, 38px); letter-spacing: -0.02em; }
+.plane { perspective: 900px; }
+#done-img { display: block; max-width: min(56vw, 820px); max-height: 52vh; border-radius: 14px; border: 1px solid var(--line); background: #fff;
+  box-shadow: 0 18px 50px rgba(0,0,0,.18); transform: rotateX(8deg) rotateY(-6deg); animation: plane 4s ease-in-out infinite alternate; }
+@keyframes plane { to { transform: rotateX(-4deg) rotateY(6deg) translateY(-6px); } }
+@keyframes fly-in { from { transform: translateY(60px) scale(.85) rotate(-3deg); opacity: 0; } }
+.done-actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+.done-actions button, .done-actions a {
+  font: inherit; font-weight: 700; font-size: 15px; padding: 11px 22px; border-radius: 99px; cursor: pointer; text-decoration: none;
+  border: 0; background: var(--accent); color: #fff;
+}
+.done-actions a { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+.done-card .hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+#toolbar { gap: 2px; }
+
+/* "switch on a function" — lower third, centered over the camera image */
+#start-hint {
+  position: fixed; left: calc(50% + 155px); top: 66%; transform: translate(-50%, -50%); z-index: 6;
+  padding: 14px 24px; border-radius: 99px; background: rgba(24,24,27,.82); color: #fff;
+  font-weight: 700; font-size: 18px; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .3s;
+}
+#start-hint.show { opacity: 1; animation: hint-bob 2.4s ease-in-out infinite; }
+@keyframes hint-bob { 50% { transform: translate(-50%, calc(-50% - 5px)); } }
+@media (max-width: 1100px) { #start-hint { left: 50%; } }
+
+/* view switch: current controls (the group's picks) ↔ show all variants */
+#lab .view-switch { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 2px 8px; padding: 7px 10px;
+  background: #f3f2ef; border-radius: 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
+#lab .view-switch .sw { position: relative; width: 38px; height: 22px; flex: none; cursor: pointer; }
+#lab .view-switch .sw input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+#lab .view-switch .sw i { position: absolute; inset: 0; border-radius: 99px; background: var(--ink); transition: background .2s; }
+#lab .view-switch .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+#lab .view-switch .sw input:checked + i { background: var(--accent); }
+#lab .view-switch .sw input:checked + i::after { transform: translateX(16px); }
+#lab.view-current .vs-cur, #lab:not(.view-current) .vs-all { color: var(--ink); }
+#lab.view-current .extra, #lab.view-current .v-all, #lab:not(.view-current) .v-cur { display: none !important; }
+/* the toolbar at the bottom can be switched off */
+#toolbar.bar-off { display: none !important; }
+
+/* gimmick title inside the list */
+#lab .gim-title { margin: 10px 4px 2px; font-weight: 800; font-size: 13px; }
+#lab .gim-title span { font-weight: 500; color: var(--muted); font-size: 11px; }
+
+/* 67 → YOU DIED */
+#youdied { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: #000; opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+#youdied.on { opacity: 1; }
+#youdied.out { opacity: 0; transition: opacity 1.2s ease; }
+#youdied p { margin: 0; color: #a4161a; font: 400 clamp(48px, 9vw, 130px)/1 "Times New Roman", Georgia, serif; letter-spacing: .12em;
+  transform: scale(.94); text-shadow: 0 0 30px rgba(164,22,26,.55); }
+#youdied.on p { animation: died-in 3s ease forwards; }
+@keyframes died-in { from { transform: scale(.9); opacity: 0; } 25% { opacity: 1; } to { transform: scale(1.04); opacity: 1; } }
+
+/* help button + card */
+#help-btn { position: fixed; top: 16px; right: 16px; z-index: 25; width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;
+  background: #fff; color: var(--ink); font-family: inherit; font-weight: 800; font-size: 24px; line-height: 1; box-shadow: 0 6px 18px rgba(0,0,0,.2); --dwell: 0; }
+#help-btn.hidden { display: none; }
+[data-nose] { position: relative; }
+[data-nose]::after { content: ""; position: absolute; inset: -6px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(var(--accent) calc(var(--dwell, 0) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+#help { position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; background: rgba(15,15,20,.45); backdrop-filter: blur(4px); }
+#help.hidden { display: none; }
+#nose-dot { position: fixed; z-index: 40; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--accent);
+  border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; display: none; }
+#nose-dot.show { display: block; }
+
+/* gallery on the masterpiece card: small, golden, wiggly, glittering */
+#done.has-gallery #done-img { max-height: 40vh; }
+#gallery { margin-top: 14px; }
+#gallery .eyebrow { font-size: 13px; margin-bottom: 8px; }
+#gallery .frames { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; max-width: min(62vw, 860px); margin: 0 auto; }
+.gold { position: relative; margin: 0; padding: 9px; border-radius: 4px; filter: url(#wiggly);
+  background: linear-gradient(135deg, #fff3b0 0%, #e8b84a 22%, #a8741c 45%, #ffe28a 62%, #c48a2c 82%, #7a4f10 100%);
+  box-shadow: inset 0 0 0 2px #6b4410, inset 0 0 0 5px rgba(255,240,170,.55), 0 6px 14px rgba(0,0,0,.3);
+  animation: gold-bob 2.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.gold img { display: block; max-height: 92px; max-width: 150px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+@keyframes gold-bob { 50% { transform: translateY(-3px) rotate(-1deg); } }
+.glit { position: absolute; width: 14px; height: 14px; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 18%, transparent 20%), conic-gradient(from 45deg, transparent 0 20%, #fff7c2 20% 30%, transparent 30% 45%, #fff7c2 45% 55%, transparent 55% 70%, #fff7c2 70% 80%, transparent 80%);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); background: #fff7c2;
+  animation: glit 1.5s ease-in-out infinite; }
+@keyframes glit { 0%, 100% { transform: scale(.2) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+
+/* ============ "How to play" card: core + hidden mechanics ============ */
+.help-card { position: relative; width: min(960px, 94vw); max-height: 92vh; overflow: visible; background: #fff; border-radius: 26px;
+  padding: 26px 30px 18px; text-align: left; box-shadow: 0 30px 80px rgba(0,0,0,.35); animation: fly-in .6s cubic-bezier(.2,1.3,.4,1); }
+.help-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+.help-head h2 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+#help-close { font: inherit; font-weight: 800; font-size: 14px; border: 0; border-radius: 99px; padding: 10px 22px; background: var(--ink); color: #fff; cursor: pointer; --dwell: 0; }
+#help-close:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.help-card h3 { margin: 18px 0 10px; font-size: 15px; font-weight: 700; }
+.help-card h3 span { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.help-card .hint { color: var(--muted); font-size: 12px; margin: 16px 0 0; text-align: center; }
+.mechs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 860px) { .mechs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.mech { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 8px; margin: 0;
+  border: 0; background: none; font: inherit; color: var(--ink); text-align: center; cursor: default; border-radius: 14px; }
+.mech .circle { position: relative; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 5px;
+  background: var(--ink); color: #fff; font-size: 24px; font-weight: 800; transition: transform .18s cubic-bezier(.2,1.6,.4,1), box-shadow .18s; }
+.mech .ic { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mech .emoji { font-size: 30px; line-height: 1; }
+.mech .n { position: absolute; top: -2px; right: -2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: var(--ink);
+  font-style: normal; font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--ink); }
+.mech > b { font-size: 12.5px; line-height: 1.2; }
+.mech > small { font-size: 11px; color: var(--muted); line-height: 1.25; }
+.mech.locked .circle { background: #77777d; }
+.mech.locked > b { color: var(--muted); font-weight: 600; }
+.mech:hover .circle, .mech:focus-visible .circle { transform: scale(1.08); box-shadow: 0 0 0 4px var(--accent); }
+.mech:focus-visible { outline: none; }
+
+/* the preview bubble with the looping move (or your GIF) */
+.peek { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 3; width: 230px;
+  padding: 10px 10px 12px; background: #fff; border-radius: 18px; box-shadow: 0 16px 44px rgba(0,0,0,.28), 0 0 0 1px var(--line);
+  text-align: center; pointer-events: none; animation: peek-in .2s ease-out; }
+.peek::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -8px; border: 8px solid transparent; border-top-color: #fff; }
+.mech:hover .peek, .mech:focus-visible .peek { display: block; }
+.peek .anim, .peek img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 11; border-radius: 12px; background: #faf8f3; object-fit: cover; }
+.peek b { display: block; font-size: 14px; margin: 8px 0 2px; }
+.peek small { display: block; font-size: 12px; color: #55555c; line-height: 1.35; }
+.peek-locked { display: block; font-size: 40px; padding: 10px 0 0; }
+@keyframes peek-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+.mechs .mech:first-child .peek { left: 0; transform: none; animation: none; }
+.mechs .mech:first-child .peek::after { left: 40px; }
+.mechs .mech:last-child .peek { left: auto; right: 0; transform: none; animation: none; }
+.mechs .mech:last-child .peek::after { left: auto; right: 32px; }
+
+/* the "New secret unlocked!" note, under the "?" */
+#unlock { position: fixed; top: 74px; right: 16px; z-index: 26; display: flex; align-items: center; gap: 12px; max-width: 320px;
+  padding: 12px 18px 12px 12px; background: var(--ink); color: #fff; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,.35);
+  opacity: 0; transform: translateX(30px) scale(.96); pointer-events: none; transition: opacity .3s, transform .4s cubic-bezier(.2,1.4,.4,1); }
+#unlock.show { opacity: 1; transform: none; }
+#unlock .u-ic { width: 46px; height: 46px; flex: none; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 26px; }
+#unlock b { display: block; font-size: 15px; }
+#unlock small { display: block; font-size: 12.5px; opacity: .8; margin-top: 1px; }
+#unlock i { font-style: normal; font-weight: 800; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: var(--ink); font-size: 11px; }
+#help-btn.new::before { content: ""; position: absolute; top: 1px; right: 1px; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; }
+#help-btn.new { animation: help-pulse 1.6s ease-in-out infinite; }
+@keyframes help-pulse { 50% { box-shadow: 0 6px 18px rgba(0,0,0,.2), 0 0 0 8px rgba(255,90,54,.25); } }
+
+/* lab panel: reset row */
+#lab .opt-row { display: flex; gap: 9px; align-items: center; padding: 8px 8px 8px 7px; }
+#lab .opt-row > span { display: flex; flex-direction: column; flex: 1; }
+#lab .opt-row b { font-size: 12.5px; }
+#lab .opt-row small { color: var(--muted); font-size: 11px; margin-top: 2px; line-height: 1.35; }
+#reset-secrets { font: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
+#reset-secrets:hover { background: var(--ink); color: #fff; }
+
+/* ---------- the drawn move animations (3 s loops) ---------- */
+.anim * { transform-box: fill-box; transform-origin: center; }
+.anim .sk { fill: #fff; stroke: var(--ink); stroke-width: 3; }
+.anim .ink { fill: var(--ink); }
+.anim .ln { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.anim .ln.thin { stroke-width: 2.5; }
+.anim .ln.pen { stroke: var(--accent); stroke-width: 5; }
+.anim .ln.p2 { stroke: #6c3fe0; stroke-width: 5; }
+.anim .ln.white { stroke: #fff; }
+.anim .ln.rb { stroke-width: 6; }   /* gradient is set inline in help.js: url(#…) in a CSS file would look inside the CSS file */
+.anim .ln.fire { stroke-width: 7; filter: drop-shadow(0 0 4px #ff7a1a); }
+.anim .bg { fill: #faf8f3; }
+.anim .skin { fill: #f2c9a8; stroke: var(--ink); stroke-width: 2.5; }
+.anim .hand rect, .anim .hand-s circle { fill: #f2c9a8; stroke: var(--ink); stroke-width: 2.5; }
+.anim .room { fill: #ff9f1c; opacity: .85; }
+.anim .pick { fill: #ff9f1c; stroke: #fff; stroke-width: 3; }
+.anim .ring { stroke: var(--accent); stroke-width: 4; stroke-dasharray: 1 1.05; transform: rotate(-90deg); }   /* ring starts at the top */
+.anim .teeth { fill: #fff; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.anim .frame { fill: none; stroke: #7b4dff; stroke-width: 4; }
+.anim .corner { stroke: var(--ink); stroke-width: 5; }
+.anim .emo { font-size: 40px; }
+.anim .cap { font: 700 12px Pretendard, sans-serif; fill: var(--muted); text-anchor: middle; }
+.anim .cap.big { font-size: 20px; fill: var(--ink); }
+.anim .died { font: 400 22px "Times New Roman", Georgia, serif; fill: #c0262d; letter-spacing: .12em; text-anchor: middle; }
+.anim .a-spark path { fill: #ffc400; }
+
+.anim .a-mouth { animation: hp-mouth 3s ease-in-out infinite; }
+@keyframes hp-mouth { 0%, 12% { transform: scaleY(.15); } 20%, 70% { transform: scaleY(1); } 78%, 100% { transform: scaleY(.15); } }
+.anim .a-draw { stroke-dasharray: 1 1.05; animation: hp-draw 3s ease-in-out infinite; }
+@keyframes hp-draw { 0%, 18% { stroke-dashoffset: 1; } 70%, 100% { stroke-dashoffset: 0; } }
+
+.anim .a-ring { animation: hp-ring 3s linear infinite; }
+@keyframes hp-ring { 0%, 10% { stroke-dashoffset: 1; } 66%, 100% { stroke-dashoffset: 0; } }
+.anim .a-swatch { animation: hp-swatch 3s steps(1) infinite; }
+@keyframes hp-swatch { 0% { fill: var(--ink); } 68% { fill: #ff9f1c; } }
+.anim .a-check { opacity: 0; animation: hp-check 3s steps(1) infinite; }
+@keyframes hp-check { 0% { opacity: 0; } 68% { opacity: 1; } 95% { opacity: 0; } }
+
+.anim .a-chomp { animation: hp-chomp 1.5s ease-in-out infinite; }
+@keyframes hp-chomp { 0%, 100% { transform: scaleY(.15); } 25% { transform: scaleY(1); } 45% { transform: scaleY(.15); } 65% { transform: scaleY(1); } 85% { transform: scaleY(.15); } }
+.anim .a-bite { transform: scale(0); animation: hp-bite 3s ease-out infinite both; }
+.anim .a-bite.d2 { animation-delay: .45s; } .anim .a-bite.d3 { animation-delay: .9s; }
+@keyframes hp-bite { 0%, 30% { transform: scale(0); } 38%, 85% { transform: scale(1); } 95%, 100% { transform: scale(0); } }
+
+.anim .a-hands { animation: hp-hands 3.2s ease-in-out infinite; }
+@keyframes hp-hands { 0%, 15% { transform: translateY(90px); } 28%, 62% { transform: translateY(0); } 74%, 100% { transform: translateY(90px); } }
+.anim .a-dark { fill: #000; opacity: 0; animation: hp-dark 3.2s ease-in-out infinite; }
+@keyframes hp-dark { 0%, 26% { opacity: 0; } 38%, 60% { opacity: .82; } 72%, 100% { opacity: 0; } }
+.anim .a-gone { animation: hp-gone 3.2s steps(1) infinite; }
+@keyframes hp-gone { 0% { opacity: 1; } 40% { opacity: 0; } 98% { opacity: 1; } }
+.anim .a-spark { opacity: 0; animation: hp-spark 3.2s ease-in-out infinite; }
+@keyframes hp-spark { 0%, 70% { opacity: 0; transform: scale(.4); } 80% { opacity: 1; transform: scale(1.1); } 95%, 100% { opacity: 0; transform: scale(.6); } }
+
+.anim .a-thumb { animation: hp-thumb 1.2s ease-in-out infinite; }
+.anim .a-thumb.d2 { animation-delay: .15s; }
+@keyframes hp-thumb { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px) rotate(-6deg); } }
+.anim .a-confetti rect { animation: hp-confetti 2s linear infinite; }
+.anim .a-confetti rect:nth-child(2) { animation-delay: .5s; } .anim .a-confetti rect:nth-child(3) { animation-delay: 1s; }
+.anim .a-confetti rect:nth-child(4) { animation-delay: .25s; } .anim .a-confetti rect:nth-child(5) { animation-delay: 1.3s; }
+@keyframes hp-confetti { from { transform: translateY(-10px) rotate(0); opacity: 1; } to { transform: translateY(110px) rotate(360deg); opacity: .2; } }
+
+.anim .a-wind { animation: hp-wind 1s linear infinite; }
+@keyframes hp-wind { from { transform: translateX(-4px); opacity: 1; } to { transform: translateX(16px); opacity: 0; } }
+.anim .a-drift { animation: hp-drift 3s ease-in-out infinite; }
+@keyframes hp-drift { 0%, 15% { transform: translate(0, 0); } 85% { transform: translate(18px, -40px) rotate(-8deg); opacity: 1; } 95% { opacity: 0; } 100% { transform: translate(0, 0); opacity: 0; } }
+
+.anim .a-cornerL { animation: hp-cornerL 3s ease-out infinite; }
+.anim .a-cornerR { animation: hp-cornerR 3s ease-out infinite; }
+@keyframes hp-cornerL { 0%, 8% { transform: translate(-30px, -24px); opacity: 0; } 30%, 90% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes hp-cornerR { 0%, 8% { transform: translate(30px, 24px); opacity: 0; } 30%, 90% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+.anim .a-frame { stroke-dasharray: 280; animation: hp-frame 3s linear infinite; }
+@keyframes hp-frame { 0%, 35% { stroke-dashoffset: 280; } 70%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.anim .a-spark.late { animation-name: hp-spark; }
+
+.anim .a-wink { animation: hp-wink 3s ease-in-out infinite; }
+@keyframes hp-wink { 0%, 30% { transform: scaleY(1); } 36%, 46% { transform: scaleY(.12); } 52%, 100% { transform: scaleY(1); } }
+.anim .a-hat { animation: hp-hat 3s cubic-bezier(.3,1.5,.5,1) infinite; }
+@keyframes hp-hat { 0%, 46% { transform: translateY(-34px); opacity: 0; } 58%, 92% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+
+.anim .a-love { animation: hp-love 3s ease-out infinite; }
+@keyframes hp-love { 0%, 66% { transform: scale(0); opacity: 0; } 76% { transform: scale(1.15); opacity: 1; } 92% { transform: scale(1) translateY(-6px); opacity: 1; } 100% { transform: scale(1) translateY(-10px); opacity: 0; } }
+
+.anim .a-boil .v2, .anim .a-boil .v3 { opacity: 0; }
+.anim .a-boil .v1 { animation: hp-b1 .33s steps(1) infinite; }
+.anim .a-boil .v2 { animation: hp-b2 .33s steps(1) infinite; }
+.anim .a-boil .v3 { animation: hp-b3 .33s steps(1) infinite; }
+@keyframes hp-b1 { 0% { opacity: 1; } 33% { opacity: 0; } }
+@keyframes hp-b2 { 0% { opacity: 0; } 33% { opacity: 1; } 66% { opacity: 0; } }
+@keyframes hp-b3 { 0% { opacity: 0; } 66% { opacity: 1; } }
+.anim .a-fingers { animation: hp-fingers .18s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.anim .a-fingers.d2 { animation-delay: .09s; }
+@keyframes hp-fingers { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+
+.anim .a-pixels rect { animation: hp-px 1.2s steps(1) infinite; }
+.anim .a-pixels rect:nth-child(3n) { animation-delay: .4s; } .anim .a-pixels rect:nth-child(4n) { animation-delay: .8s; }
+@keyframes hp-px { 0% { opacity: 1; } 50% { opacity: .75; } }
+
+.anim .a-scaleL { animation: hp-scale 0.7s ease-in-out infinite alternate; }
+.anim .a-scaleR { animation: hp-scale 0.7s ease-in-out infinite alternate-reverse; }
+@keyframes hp-scale { from { transform: translateY(-12px); } to { transform: translateY(12px); } }
+.anim .a-died { opacity: 0; animation: hp-died 3.5s ease-in-out infinite; }
+@keyframes hp-died { 0%, 62% { opacity: 0; } 70%, 92% { opacity: 1; } 100% { opacity: 0; } }
+
+.anim .a-zoom { stroke-dasharray: 1 1.05; animation: hp-zoom 3.2s ease-out infinite; }
+@keyframes hp-zoom { 0% { stroke-dashoffset: 1; opacity: 1; } 18% { stroke-dashoffset: 0; opacity: 1; } 85% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.anim .ln.a-cool { stroke: var(--ink); stroke-dasharray: 1 1.05; animation: hp-cool 3.2s ease-out infinite; }
+@keyframes hp-cool { 0%, 18% { stroke-dashoffset: 1; opacity: 0; } 19% { stroke-dashoffset: 0; opacity: 0; } 85%, 100% { stroke-dashoffset: 0; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) { .anim *, .peek, #unlock, #help-btn.new { animation: none !important; } }
+
+/* ---- literal move animations (v2): face rides along the line, emoji hands ---- */
+.anim .mover, .anim .mover * { transform-box: view-box; transform-origin: 0 0; }
+.anim .mover .a-mouth, .anim .mover .a-chomp { transform-box: fill-box; transform-origin: center; }
+.anim .nosepen { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+.anim .ln.eatline { stroke: var(--ink); stroke-width: 6; }
+.anim .emo.hand { font-size: 32px; text-anchor: middle; dominant-baseline: auto; }
+.anim .emo.hand-s { font-size: 24px; text-anchor: middle; }
+.anim .cap.left { text-anchor: start; }
+.anim .speed { opacity: .6; }
+.anim .a-jiggle { animation: hp-jiggle .16s ease-in-out infinite alternate; }
+.anim .a-jiggle.d2 { animation-delay: .08s; }
+@keyframes hp-jiggle { from { transform: rotate(-9deg) translateY(1px); } to { transform: rotate(9deg) translateY(-1px); } }
+
+/* ---- "How to play" v3: four groups + game-mode switch ---- */
+.help-card { width: min(1000px, 95vw); padding: 22px 28px 16px; }
+.help-head { align-items: flex-start; flex-wrap: wrap; }
+.mode-box { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-left: auto; margin-right: 12px; }
+.modes { display: inline-flex; padding: 3px; border-radius: 99px; background: #f1efea; gap: 2px; }
+.modes button { font: inherit; font-size: 13px; font-weight: 700; border: 0; border-radius: 99px; padding: 8px 14px; background: transparent; color: var(--ink); cursor: pointer; }
+.modes button:hover { background: #fff; }
+.modes button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.modes button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mode-cap { font-size: 11px; color: var(--muted); }
+.help-card h3 { margin: 12px 0 8px; }
+.cat-note { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.cat-row { display: grid; grid-template-columns: 2fr 3fr; gap: 28px; }
+.mechs { grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); }
+.cat[data-cat="core"] .mechs { --n: 7; }
+.cat[data-cat="experimental"] .mechs { --n: 8; }
+.mech .circle { width: 58px; height: 58px; }
+.mech .emoji { font-size: 27px; }
+/* not part of the chosen mode: faded, with a hint on hover */
+.cat.off-mode h3, .mech.off-mode .circle, .mech.off-mode > b, .mech.off-mode > small { opacity: .28; filter: grayscale(1); }
+.cat.off-mode h3::after { content: "not in this mode"; margin-left: 8px; font-size: 11px; font-weight: 800; color: var(--accent); filter: none; }
+/* hidden mechanic not found yet: a glowing silhouette (the hint) */
+.mech.sil .circle { background: #3a3a40; animation: sil-glow 2.4s ease-in-out infinite; }
+.mech.sil .emoji { filter: brightness(0) invert(1) opacity(.85); }
+@keyframes sil-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,214,102,0), 0 0 6px 1px rgba(255,214,102,.25); } 50% { box-shadow: 0 0 0 4px rgba(255,214,102,.35), 0 0 22px 6px rgba(255,214,102,.55); } }
+.mech.sil:hover .circle { box-shadow: 0 0 0 4px var(--accent), 0 0 22px 6px rgba(255,214,102,.55); }
+@media (max-width: 900px) { .cat-row { grid-template-columns: 1fr; } .cat[data-cat="experimental"] .mechs { --n: 4; } }
+@media (max-height: 760px) { .help-card { padding-top: 14px; } .help-card h3 { margin: 6px 0 4px; } .mech .circle { width: 50px; height: 50px; } }
+
+/* new move animations */
+.anim .a-mouthwide { animation: hp-mouthwide 3s ease-in-out infinite; }
+@keyframes hp-mouthwide { 0%, 33% { transform: scale(.75, .55); } 38%, 53% { transform: scale(1.35, 1.6); } 58%, 100% { transform: scale(.75, .55); } }
+.anim .cap.big2 { font-size: 13px; fill: var(--ink); }
+.anim .a-roll { fill: var(--accent); }
+.anim .texsq { fill: none; stroke: #fff; stroke-width: 2.5; }
+@media (prefers-reduced-motion: reduce) { .mech.sil .circle { animation: none; } }
+
+/* body FX animations */
+.anim .ln.snot { stroke: #a8cc3c; stroke-width: 7; }
+.anim .ln.tear { stroke: #4aa8ff; stroke-width: 5; }
+.anim .cheek { fill: #ffb3a7; opacity: .75; }
+.anim .a-puff { animation: hp-puff 1.2s ease-in-out infinite; }
+@keyframes hp-puff { 50% { transform: scale(1.35); } }
+.anim .drop { fill: var(--accent); }
+.anim circle.drop[style] { animation: hp-drop 1s ease-in infinite; }
+@keyframes hp-drop { 0% { transform: translate(0, 0) scale(.6); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+.anim .a-splats { animation: hp-splats 3s ease-out infinite; }
+@keyframes hp-splats { 0%, 20% { opacity: 0; } 35%, 90% { opacity: 1; } 100% { opacity: 0; } }
